@@ -1,0 +1,64 @@
+{
+  "name": "@agentradar/eliza-plugin",
+  "version": "0.1.0",
+  "description": "ElizaOS plugin for AgentRadar — a VERIFY_AGENT action so Eliza agents can check a wallet/agent's on-chain trust score before interacting or paying.",
+  "type": "module",
+  "main": "./dist/index.js",
+  "module": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist",
+    "README.md"
+  ],
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit"
+  },
+  "keywords": [
+    "elizaos",
+    "eliza-plugin",
+    "ai-agents",
+    "x402",
+    "erc-8004",
+    "trust",
+    "agentradar"
+  ],
+  "license": "MIT",
+  "homepage": "https://api.vvpro.ai",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/Bichev/agentradar-integrations.git",
+    "directory": "eliza-plugin-agentradar"
+  },
+  "engines": {
+    "node": ">=20.0.0"
+  },
+  "peerDependencies": {
+    "@elizaos/core": ">=1.0.0"
+  },
+  "devDependencies": {
+    "@elizaos/core": "^1.7.2",
+    "typescript": "^5.9.3"
+  },
+  "agentConfig": {
+    "pluginType": "elizaos:plugin:1.0.0",
+    "pluginParameters": {
+      "AGENTRADAR_API_URL": {
+        "type": "string",
+        "description": "AgentRadar API base URL",
+        "default": "https://api.vvpro.ai"
+      },
+      "AGENTRADAR_API_KEY": {
+        "type": "string",
+        "description": "Optional AgentRadar API key (raises rate limits)",
+        "required": false
+      }
+    }
+  }
+}

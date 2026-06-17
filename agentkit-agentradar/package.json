@@ -1,0 +1,52 @@
+{
+  "name": "@agentradar/agentkit",
+  "version": "0.1.0",
+  "description": "Coinbase AgentKit action provider for AgentRadar — let any AgentKit agent verify a wallet/agent's trust score before interacting or paying.",
+  "type": "module",
+  "main": "./dist/index.js",
+  "module": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist",
+    "README.md"
+  ],
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit"
+  },
+  "keywords": [
+    "coinbase",
+    "agentkit",
+    "ai-agents",
+    "x402",
+    "erc-8004",
+    "trust",
+    "agentradar",
+    "action-provider"
+  ],
+  "license": "MIT",
+  "homepage": "https://api.vvpro.ai",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/Bichev/agentradar-integrations.git",
+    "directory": "agentkit-agentradar"
+  },
+  "engines": {
+    "node": ">=20.0.0"
+  },
+  "peerDependencies": {
+    "@coinbase/agentkit": ">=0.5.0",
+    "zod": "^3.22.0"
+  },
+  "devDependencies": {
+    "@coinbase/agentkit": "^0.10.4",
+    "typescript": "^5.9.3",
+    "zod": "^3.23.8"
+  }
+}

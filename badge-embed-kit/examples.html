@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>AgentRadar Badge Embed — Preview</title>
+    <style>
+      body { font-family: system-ui, sans-serif; max-width: 820px; margin: 40px auto; padding: 0 16px; color: #111; }
+      h1 { font-size: 1.4rem; } h2 { font-size: 1rem; margin-top: 2rem; color: #444; }
+      code { background: #f4f4f5; padding: 1px 5px; border-radius: 4px; font-size: 0.85em; }
+      table { border-collapse: collapse; width: 100%; margin-top: 8px; }
+      th, td { border-bottom: 1px solid #eee; text-align: left; padding: 8px 6px; font-size: 0.9rem; }
+      .addr { font-family: ui-monospace, monospace; font-size: 0.8rem; color: #555; }
+      .note { color: #888; font-size: 0.85rem; }
+    </style>
+  </head>
+  <body>
+    <h1>AgentRadar Badge Embed — Preview</h1>
+    <p class="note">
+      Replace the sample address with any EVM address. Badges render live from
+      <code>https://api.vvpro.ai/badge/&lt;address&gt;</code>.
+    </p>
+
+    <h2>Styles</h2>
+    <p>flat: <img src="https://api.vvpro.ai/badge/0x036CbD53842c5426634e7929541eC2318f3dCF7e?style=flat" alt="flat badge" height="20" /></p>
+    <p>pill: <img src="https://api.vvpro.ai/badge/0x036CbD53842c5426634e7929541eC2318f3dCF7e?style=pill" alt="pill badge" height="24" /></p>
+    <p>detailed:</p>
+    <p><img src="https://api.vvpro.ai/badge/0x036CbD53842c5426634e7929541eC2318f3dCF7e?style=detailed" alt="detailed badge" width="300" /></p>
+
+    <h2>As an explorer "Trust" column</h2>
+    <table>
+      <thead><tr><th>Agent / Seller</th><th>Address</th><th>Trust</th></tr></thead>
+      <tbody>
+        <tr>
+          <td>Example Service A</td>
+          <td class="addr">0x0365…CF7e</td>
+          <td>
+            <a href="https://api.vvpro.ai/verify?target=0x036CbD53842c5426634e7929541eC2318f3dCF7e" target="_blank" rel="noopener">
+              <img src="https://api.vvpro.ai/badge/0x036CbD53842c5426634e7929541eC2318f3dCF7e?style=flat&label=Trust" alt="trust" height="20" />
+            </a>
+          </td>
+        </tr>
+        <tr>
+          <td>Example Service B</td>
+          <td class="addr">0x8335…2913</td>
+          <td>
+            <a href="https://api.vvpro.ai/verify?target=0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913" target="_blank" rel="noopener">
+              <img src="https://api.vvpro.ai/badge/0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913?style=flat&label=Trust" alt="trust" height="20" />
+            </a>
+          </td>
+        </tr>
+      </tbody>
+    </table>
+  </body>
+</html>

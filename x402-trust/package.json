@@ -1,0 +1,48 @@
+{
+  "name": "@agentradar/x402-trust",
+  "version": "0.1.0",
+  "description": "Pre-pay trust gate for x402 agent payments. Score the payee with AgentRadar before settling an HTTP 402 — block or warn on scam/low-trust wallets. The 'Stripe Radar' for agent payments.",
+  "type": "module",
+  "main": "./dist/index.js",
+  "module": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "files": ["dist", "README.md"],
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "test": "vitest run",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "prepublishOnly": "npm run build"
+  },
+  "keywords": [
+    "x402",
+    "ai-agents",
+    "agent-economy",
+    "trust",
+    "reputation",
+    "erc-8004",
+    "agentradar",
+    "payments",
+    "security",
+    "scam-detection"
+  ],
+  "license": "MIT",
+  "homepage": "https://api.vvpro.ai",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/Bichev/agentradar-integrations.git",
+    "directory": "x402-trust"
+  },
+  "engines": {
+    "node": ">=20.0.0"
+  },
+  "devDependencies": {
+    "typescript": "^5.4.0",
+    "vitest": "^2.0.0"
+  }
+}
