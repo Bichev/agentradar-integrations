@@ -3,6 +3,7 @@ import {
 	_clearTrustCache,
 	assertPayeesTrusted,
 	checkTrust,
+	createTrustHook,
 	decide,
 	extractPayTo,
 	TrustBlockedError,
@@ -176,5 +177,80 @@ describe("assertPayeesTrusted", () => {
 		await expect(
 			assertPayeesTrusted({ accepts: [{ payTo: SCAM }] }, { fetchImpl, cacheTtlMs: 0 }),
 		).rejects.toBeInstanceOf(TrustBlockedError);
+	});
+});
+
+describe("createTrustHook (x402 onBeforePaymentCreation lifecycle hook)", () => {
+	function contextFor(payTo: string) {
+		return {
+			paymentRequired: { x402Version: 2, accepts: [{ payTo }] },
+			selectedRequirements: { scheme: "exact", network: "base", payTo },
+		};
+	}
+
+	it("returns void (proceed) for a trusted payee", async () => {
+		const fetchImpl = vi.fn(async () =>
+			jsonResponse({ score: 90, verdict: "TRUSTED", riskFlags: [] }),
+		) as unknown as typeof fetch;
+		const hook = createTrustHook({ fetchImpl, cacheTtlMs: 0 });
+		await expect(hook(contextFor(TRUSTED))).resolves.toBeUndefined();
+	});
+
+	it("aborts via { abort: true, reason } for a blocked payee (no throw)", async () => {
+		const fetchImpl = vi.fn(async () =>
+			jsonResponse({ score: 12, verdict: "BLOCKED", riskFlags: [] }),
+		) as unknown as typeof fetch;
+		const hook = createTrustHook({ fetchImpl, cacheTtlMs: 0 });
+		const result = await hook(contextFor(SCAM));
+		expect(result).toEqual({ abort: true, reason: expect.stringContaining(SCAM) });
+		expect((result as { reason: string }).reason).toContain("BLOCKED");
+	});
+
+	it("aborts below minScore", async () => {
+		const fetchImpl = vi.fn(async () =>
+			jsonResponse({ score: 30, verdict: "CAUTION", riskFlags: [] }),
+		) as unknown as typeof fetch;
+		const hook = createTrustHook({ fetchImpl, cacheTtlMs: 0, policy: { minScore: 50 } });
+		const result = await hook(contextFor(TRUSTED));
+		expect(result).toEqual({ abort: true, reason: expect.stringContaining("minScore") });
+	});
+
+	it("warn mode proceeds but reports the decision", async () => {
+		const fetchImpl = vi.fn(async () =>
+			jsonResponse({ score: 12, verdict: "BLOCKED", riskFlags: [] }),
+		) as unknown as typeof fetch;
+		const decisions: boolean[] = [];
+		const hook = createTrustHook({
+			fetchImpl,
+			cacheTtlMs: 0,
+			policy: { mode: "warn" },
+			onDecision: (d) => decisions.push(d.allowed),
+		});
+		await expect(hook(contextFor(SCAM))).resolves.toBeUndefined();
+		expect(decisions).toEqual([false]);
+	});
+
+	it("stands aside when payTo is not an EVM address", async () => {
+		const fetchImpl = vi.fn() as unknown as typeof fetch;
+		const hook = createTrustHook({ fetchImpl, cacheTtlMs: 0 });
+		await expect(hook(contextFor("solana:some-address"))).resolves.toBeUndefined();
+		expect(fetchImpl).not.toHaveBeenCalled();
+	});
+
+	it("fails closed in block mode when the verify API errors", async () => {
+		const fetchImpl = vi.fn(async () => {
+			throw new Error("network down");
+		}) as unknown as typeof fetch;
+		const hook = createTrustHook({ fetchImpl, cacheTtlMs: 0 });
+		const result = await hook(contextFor(TRUSTED));
+		expect(result).toEqual({ abort: true, reason: expect.stringContaining("network down") });
+	});
+
+	it("fails open in warn mode when the verify API errors", async () => {
+		const fetchImpl = vi.fn(async () => {
+			throw new Error("network down");
+		}) as unknown as typeof fetch;
+		const hook = createTrustHook({ fetchImpl, cacheTtlMs: 0, policy: { mode: "warn" } });
+		await expect(hook(contextFor(TRUSTED))).resolves.toBeUndefined();
 	});
 });

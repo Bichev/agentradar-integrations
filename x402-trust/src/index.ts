@@ -234,12 +234,83 @@ export function wrapFetchWithTrust(
 	return trustedFetch as typeof fetch;
 }
 
+/**
+ * Structural subset of `@x402/core`'s `PaymentCreationContext` — declared
+ * locally so this package keeps zero dependencies. The real context always
+ * satisfies this shape.
+ */
+export interface PaymentCreationContextLike {
+	paymentRequired?: unknown;
+	selectedRequirements?: { payTo?: unknown; [key: string]: unknown };
+}
+
+/**
+ * Create a native x402 lifecycle hook for `x402Client.onBeforePaymentCreation`
+ * (see https://docs.x402.org/advanced-concepts/lifecycle-hooks). The hook
+ * scores the selected payee with AgentRadar right before the payment payload
+ * is created and — in `"block"` mode — aborts the payment via the protocol's
+ * own `{ abort: true, reason }` mechanism (no throw, no fetch wrapping).
+ *
+ * Works with any x402 v2 transport (HTTP, MCP) since the hook lives on the
+ * transport-agnostic `x402Client`:
+ *
+ * ```ts
+ * import { x402Client } from "@x402/core";
+ * import { createTrustHook } from "@agentradar/x402-trust";
+ *
+ * const client = new x402Client();
+ * client.onBeforePaymentCreation(createTrustHook({ policy: { minScore: 40 } }));
+ * ```
+ *
+ * Failure semantics: if the AgentRadar API is unreachable, `"block"` mode
+ * aborts (fail-closed) and `"warn"` mode proceeds (fail-open).
+ */
+export function createTrustHook(
+	opts: TrustGateOptions = {},
+): (context: PaymentCreationContextLike) => Promise<void | { abort: true; reason: string }> {
+	const mode = opts.policy?.mode ?? "block";
+
+	return async (context) => {
+		const payTo = context?.selectedRequirements?.payTo;
+		if (typeof payTo !== "string" || !ADDRESS_RE.test(payTo)) {
+			// Nothing gateable (non-EVM scheme or malformed requirement) — stand aside.
+			return;
+		}
+
+		let result: TrustResult;
+		try {
+			result = await checkTrust(payTo, opts);
+		} catch (err) {
+			if (mode === "block") {
+				return {
+					abort: true,
+					reason: `agentradar trust check failed: ${err instanceof Error ? err.message : String(err)}`,
+				};
+			}
+			return;
+		}
+
+		const decision = decide(result, opts.policy);
+		opts.onDecision?.(decision);
+
+		if (!decision.allowed && mode === "block") {
+			return {
+				abort: true,
+				reason:
+					`agentradar blocked payment to ${result.address}: ${decision.reason} ` +
+					`(score ${result.score}/100, verdict ${result.verdict})`,
+			};
+		}
+	};
+}
+
 /** Convenience factory binding a single set of options to all helpers. */
 export function createTrustGate(opts: TrustGateOptions = {}) {
 	return {
 		checkTrust: (address: string) => checkTrust(address, opts),
 		assertPayeesTrusted: (payload: unknown) => assertPayeesTrusted(payload, opts),
 		wrapFetchWithTrust: (payFetch: typeof fetch) => wrapFetchWithTrust(payFetch, opts),
+		createTrustHook: () => createTrustHook(opts),
 		decide: (result: TrustResult) => decide(result, opts.policy),
 	};
 }

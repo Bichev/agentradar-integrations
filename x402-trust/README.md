@@ -16,7 +16,30 @@ Think of it as the *"Stripe Radar" for agent payments* — a fraud check at the 
 npm install @agentradar/x402-trust
 ```
 
-## Quick start — wrap your paying `fetch`
+## Quick start — native x402 lifecycle hook (recommended, v0.2.0+)
+
+x402 clients expose an official [lifecycle-hooks API](https://docs.x402.org/advanced-concepts/lifecycle-hooks). `createTrustHook` plugs straight into `x402Client.onBeforePaymentCreation`, so the trust check runs on **every transport** (HTTP, MCP) right before the payment payload is created — and blocks via the protocol's own `{ abort, reason }` mechanism:
+
+```ts
+import { x402Client } from "@x402/core";
+import { createTrustHook } from "@agentradar/x402-trust";
+
+const client = new x402Client();
+
+client.onBeforePaymentCreation(
+  createTrustHook({
+    policy: { mode: "block", minScore: 40 }, // block scams + anything under 40/100
+    onDecision: (d) =>
+      console.log(`[x402-trust] ${d.result.address} → ${d.result.verdict} (${d.result.score})`),
+  }),
+);
+```
+
+Failure semantics: if the AgentRadar API is unreachable, `"block"` mode aborts the payment (fail-closed) and `"warn"` mode proceeds (fail-open).
+
+## Alternative — wrap your paying `fetch`
+
+For clients that don't use `@x402/core` (or pre-v2 setups), the original `fetch` wrapper still works:
 
 ```ts
 import { wrapFetchWithPayment } from "@x402/fetch";
@@ -64,6 +87,7 @@ await assertPayeesTrusted(body, { policy: { mode: "block" } }); // throws on a b
 
 | Export | Description |
 |---|---|
+| `createTrustHook(opts?)` | **v0.2.0** — Returns a native `onBeforePaymentCreation` lifecycle hook for `x402Client` (`@x402/core`). Scores the selected payee and aborts via `{ abort, reason }` per policy. |
 | `wrapFetchWithTrust(payFetch, opts?)` | Returns a `fetch` that probes for `402`, scores each payee, enforces policy, then delegates to `payFetch`. |
 | `checkTrust(address, opts?)` | Calls `GET {baseUrl}/verify?target=…`; returns `{ address, score, verdict, riskFlags }`. Cached in-memory (TTL configurable). |
 | `decide(result, policy?)` | Applies a `TrustPolicy` → `{ allowed, reason, result }`. |
